@@ -137,6 +137,8 @@ namespace vninja_simd
   {
     return RealV( m.m ? a.v : b.v );
   }
+  // Do the lanes of a mask disagree? (this does not flag a divergence)
+  inline bool mixed( const MaskV& m ) { return m.any() && !m.all(); }
   // Lane by lane value of *std::max_element(a, a+n): in each lane, the first
   // largest element as found with operator< (only the value is returned)
   inline RealV maxElementV( const RealV* a, int n )

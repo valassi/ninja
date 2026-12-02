@@ -167,3 +167,13 @@ of its point, and 5.1e-7 (3.3e-5 between the two passes) in a call that is 2.5%
 of the largest of its point. `sym` changes 5.5% of the calls by more than 10
 times their own difference between the two passes (including the calls for
 which this is zero).
+
+## Step 18i: lane-by-lane branches on massless momenta in Basis
+
+The constructors of `Basis` (`basis.cc`) branch on massless momenta. In
+e+e- -> b b~ mu+ mu- g (MadLoop with Ninja) these branches diverged in 18 of
+the 68 batches of each point, whose SIMD work was lost (fallback to scalar
+Ninja). If the lanes disagree, vninja now computes all branches and selects
+lane by lane (`vbasis.hh`, used by new rules in `genvsources.sed`); otherwise
+the code of Ninja is used. A random test (800000 lanes) and the process above
+give results bit-identical to the original branches, with no fallbacks.

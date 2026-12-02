@@ -45,3 +45,9 @@ s/delete \[\] cp;/vninja_pool::deleteArray(cp);/
 # tensor_ninja.cc and ninja/tensor_ninja.hh: the tensors of TensorNumerator
 s/new Complex\[ten_ncoeff(r)\]/vninja_pool::newArray<Complex>(ten_ncoeff(r))/
 s/delete \[\] \(t[0-7]_\);/vninja_pool::deleteArray(\1);/
+
+# Step 18i: basis.cc, the branches on massless momenta lane by lane if the lanes disagree (vbasis.hh)
+s/^#include <basis.hh>$/#include <basis.hh>\n#include <vbasis.hh>/
+s/^    bool \(k1n\|k2n\|kn\) = abs(/    const MaskV \1 = abs(/
+s/^    if (k1n && k2n) {$/    if (vninja_simd::mixed(k1n) || vninja_simd::mixed(k2n)) {\n      basisLanes(k1,k2,k1q,k2q,k1k2,k1n,k2n,e1,e2,r1,r2,mpee12);\n    } else if (k1n \&\& k2n) {/
+s/^    if (kn) {$/    if (vninja_simd::mixed(kn)) {\n      basisLanes(k2,kq,k1k2,kn,e1,e2,r1,mpee12);\n    } else if (kn) {/
