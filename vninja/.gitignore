@@ -1,6 +1,6 @@
 ninja_replay
 ninja_replay_local
-vninja_replay_w*
-libvninja_w*.a
+vninja_replay_*
+libvninja_*.a
+libvninja_*.so
 *.dump
-libvninja_w*.so

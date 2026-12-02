@@ -42,8 +42,7 @@ A replay of an eebbbb dump against this build is bit-identical to the dump.
 ## Step 18c: vninja, a SIMD Ninja over the loop groups of one point
 
 vninja is Ninja compiled with SIMD types, `Real=RealV` and
-`Complex=ComplexV` (`simd.hh`, VNINJA_W lanes of doubles, default 4 for
-AVX2), in namespace `vninja`. As for quadninja, its sources are generated
+`Complex=ComplexV` (`simd.hh`, VNINJA_W lanes of doubles, 4 for AVX2), in namespace `vninja`. As for quadninja, its sources are generated
 from Ninja's with sed (`genvsources.sed`), and `vtypes.hh` replaces
 `ninja/types.hh`. Each lane evaluates one Ninja call; the calls batched
 together must be of the same class (number of loop propagators, rank,
@@ -69,8 +68,8 @@ pass, 95% of the lanes used with 4 lanes).
 The C API is in `vninja_batch.h`. Build and replay:
 ```
 ./buildNinja.sh <MadGraph dir>
-make vninja [VNINJA_W=4]
-./vninja_replay_w4 [-s] [-r nrepeat] /path/to/ninja.dump   # -s: scalar Ninja (VS)
+make vninja [VNINJA_BACKEND=avx2|512y|512z]   # or make vninja-all (step 18f)
+./vninja_replay_avx2 [-s] [-r nrepeat] /path/to/ninja.dump   # -s: scalar Ninja (VS)
 ```
 `vninja_replay` groups the calls of each stability pass by class and
 evaluates them in batches, in the order of the dump.
@@ -95,3 +94,24 @@ thread free lists by size class; `genvsources.sed` replaces the `new[]` and
 `delete[]` of these arrays). For the eebbbb dump: 7.6 us per call in VN
 (was 8.1), results unchanged. The remaining malloc/free (about 2% of the
 replay time) are the nodes of the integral cache in scalar Ninja.
+
+## Step 18f: SIMD backends chosen at runtime
+
+As for cudacpp, there is one library per SIMD backend, with the same
+compiler flags as cudacpp: `libvninja_avx2.so` (4 lanes, `-march=haswell`),
+`libvninja_512y.so` (4 lanes, `-march=skylake-avx512
+-mprefer-vector-width=256`) and `libvninja_512z.so` (8 lanes,
+`-march=skylake-avx512 -mprefer-vector-width=512`), all built by
+`make vninja-all`. MadVfold loads `ENV_VFOLD_VNINJA_BASE/libvninja_<backend>.so`,
+where the backend is `ENV_VFOLD_VNINJA_BACKEND`, or else that of cudacpp
+(`ENV_VFOLD_CUDACPP_BACKEND`).
+
+All backends are built without FMA contraction (`-ffp-contract=off`), and
+they all give the same results as in step 18c (bit-identical to scalar Ninja
+except for the 2 calls affected by the box cache key). For the eebbbb dump
+(Cascade Lake VM, 4 cores): 7.5 us per call for avx2 and 512y, 11.7 us for
+512z (79% of the 8 lanes used, and the master integrals are scalar, lane by
+lane), 12.3 us in VS. With FMA (`VFPFLAGS=-ffp-contract=fast`, tests only),
+avx2 takes 7.2 us per call (4% faster), but 52366 of the 53352 calls are no
+longer bit-identical to scalar Ninja (relative differences of the finite parts
+mostly 1e-16 to 1e-13, up to 1e-4 for a few calls).
