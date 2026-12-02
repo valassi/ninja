@@ -29,3 +29,12 @@ are dumped from a MadGraph NLO process and replayed here.
    those in the dump (which must be 0 with the library that MadLoop used),
    the replay time, and the calls and time per (nloopline, rank) class.
    The exit code is 0 only if all results and return statuses agree.
+
+## Step 18c: building Ninja like MadGraph's HEPTools
+
+`buildNinja.sh <MadGraph dir> [<builddir>]` builds this repository's Ninja
+with the configuration of MadGraph's HEPTools installer (OneLOop from
+`<MadGraph dir>/HEPTools/oneloop`, higher rank, quadninja,
+`-O2 -fcx-fortran-rules -fno-exceptions -fno-rtti`), always from scratch,
+out of the git tree (default builddir: `build_LOCALCLAUDE`, gitignored).
+A replay of an eebbbb dump against this build is bit-identical to the dump.
