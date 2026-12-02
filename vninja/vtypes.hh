@@ -21,6 +21,7 @@
 #include <limits>
 
 #include <simd.hh>
+#include <vpool.hh>
 
 #include <vninja/static_arrays.hh>
 #include <vninja/zero_float.hh>

@@ -34,3 +34,14 @@ s/^  Real scale_choice = \*max_element(invariants,invariants + 10);$/  Real scal
 # spinors.cc: the square roots of p^+ and 2*p^0 (real, or imaginary if negative) lane by lane
 s/(p\[0\] < 0\. ? I\*sqrt(-TWO\*p\[0\]) : sqrt(TWO\*p\[0\]))/vninja_simd::select(p[0] < 0., I*sqrt(-TWO*p[0]), Complex(sqrt(TWO*p[0])))/
 s/(p\[0\]+p\[3\] < 0\. ? I\*sqrt(-p\[0\]-p\[3\])    : sqrt(p\[0\]+p\[3\]))/vninja_simd::select(p[0]+p[3] < 0., I*sqrt(-p[0]-p[3]), Complex(sqrt(p[0]+p[3])))/
+
+# Step 18e: the arrays allocated in each call come from a memory pool (vpool.hh)
+# cuts_vector.hh: the cuts
+s/data_ = new T\[n\];/data_ = vninja_pool::newArray<T>(n);/
+/~CutsVectorBase_()/,/}/s/delete \[\] data_;/vninja_pool::deleteArray(data_);/
+# cuts.hh: the partitions cp of each cut
+s/cp = new PartitionInt\[nlegs - legs\];/cp = vninja_pool::newArray<PartitionInt>(nlegs - legs);/
+s/delete \[\] cp;/vninja_pool::deleteArray(cp);/
+# tensor_ninja.cc and ninja/tensor_ninja.hh: the tensors of TensorNumerator
+s/new Complex\[ten_ncoeff(r)\]/vninja_pool::newArray<Complex>(ten_ncoeff(r))/
+s/delete \[\] \(t[0-7]_\);/vninja_pool::deleteArray(\1);/

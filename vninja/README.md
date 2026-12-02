@@ -86,3 +86,12 @@ in p4 share a cache entry, and which value is served depends on the order of
 the calls. With p4 in the key (an experiment, not in this repository), scalar
 Ninja itself changes 170 of the 53352 results (relative differences up to
 2.3e-9), and VN is then bit-identical to VS for all calls.
+
+## Step 18e: no malloc/free in the vninja calls
+
+The arrays that Ninja allocates in each call (the cuts, their partitions,
+the tensors of `TensorNumerator`) come from a memory pool (`vpool.hh`, per
+thread free lists by size class; `genvsources.sed` replaces the `new[]` and
+`delete[]` of these arrays). For the eebbbb dump: 7.6 us per call in VN
+(was 8.1), results unchanged. The remaining malloc/free (about 2% of the
+replay time) are the nodes of the integral cache in scalar Ninja.

@@ -39,7 +39,7 @@ SRCDIR = ../src
 
 vninja: libvninja_w$(VNINJA_W).a libvninja_w$(VNINJA_W).so vninja_replay_w$(VNINJA_W)
 
-$(VSRC)/.generated: genvsources.sed vtypes.hh
+$(VSRC)/.generated: genvsources.sed vtypes.hh vpool.hh
 	rm -rf $(VSRC)
 	mkdir -p $(VSRC)/vninja
 	for f in $(SRCDIR)/*.hh $(SRCDIR)/*.cxx $(addprefix $(SRCDIR)/,$(addsuffix .cc,$(VCORE))); do \
@@ -49,7 +49,7 @@ $(VSRC)/.generated: genvsources.sed vtypes.hh
 	cp -f vtypes.hh $(VSRC)/vninja/types.hh
 	touch $@
 
-$(VSRC)/%.o: $(VSRC)/.generated simd.hh
+$(VSRC)/%.o: $(VSRC)/.generated simd.hh vpool.hh
 	$(CXX) $(VCXXFLAGS) $(VINC) -c $(VSRC)/$*.cc -o $@
 
 $(VSRC)/vninja_batch.o: vninja_batch.cc vninja_batch.h vninja_scalar.hh simd.hh $(VSRC)/.generated
