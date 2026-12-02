@@ -13,6 +13,7 @@
 #    replay program; it needs a Ninja built with buildNinja.sh (for config.h
 #    and the scalar libninja used for the master integrals and fallbacks):
 #      make vninja NINJA_BUILD=<builddir of buildNinja.sh> [VNINJA_W=4]
+#    (libvninja_w<W>.so is the library for MadVfold's mode VN, ENV_VFOLD_VNINJA_LIB)
 
 CXX ?= g++
 CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra
@@ -36,7 +37,7 @@ VCORE = ninja cuts cuts_utils basis spinors tensor_ninja coefficient_level_subs 
 VOBJ = $(addprefix $(VSRC)/,$(addsuffix .o,$(VCORE))) $(VSRC)/vninja_batch.o $(VSRC)/vninja_scalar.o
 SRCDIR = ../src
 
-vninja: libvninja_w$(VNINJA_W).a vninja_replay_w$(VNINJA_W)
+vninja: libvninja_w$(VNINJA_W).a libvninja_w$(VNINJA_W).so vninja_replay_w$(VNINJA_W)
 
 $(VSRC)/.generated: genvsources.sed vtypes.hh
 	rm -rf $(VSRC)
@@ -63,11 +64,16 @@ libvninja_w$(VNINJA_W).a: $(VOBJ)
 	rm -f $@
 	ar cr $@ $^
 
+# The shared library for MadVfold's mode VN (dlopen'ed by vfold_vninja_dispatcher.cpp): its
+# references to scalar Ninja are resolved by the libninja already loaded by the program
+libvninja_w$(VNINJA_W).so: $(VOBJ)
+	$(CXX) -shared -o $@ $^
+
 vninja_replay_w$(VNINJA_W): vninja_replay.cc dump_reader.h vninja_batch.h libvninja_w$(VNINJA_W).a
 	$(CXX) $(CXXFLAGS) -o $@ $< libvninja_w$(VNINJA_W).a -L$(NINJA_BUILD)/install/lib \
 	  -Wl,-rpath,$(abspath $(NINJA_BUILD)/install/lib) -lninja -lgfortran -lquadmath
 
 clean:
-	rm -f ninja_replay ninja_replay_local libvninja_w*.a vninja_replay_w*
+	rm -f ninja_replay ninja_replay_local libvninja_w*.a libvninja_w*.so vninja_replay_w*
 
 .PHONY: all vninja clean
