@@ -16,6 +16,8 @@ namespace vninja_scalar
   typedef std::complex<double> cplx;
   void init( double mur2 );
   void exit();
+  void clearCache(); // step 18h
+  void printCache();
   void boxCM( cplx r[3], double s21, double s32, double s43, double s14, double s31, double s42,
               const cplx& m1, const cplx& m2, const cplx& m3, const cplx& m4 );
   void boxRM( cplx r[3], double s21, double s32, double s43, double s14, double s31, double s42,

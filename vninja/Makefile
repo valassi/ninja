@@ -82,7 +82,7 @@ $(VSRC)/vninja_batch.o: vninja_batch.cc vninja_batch.h vninja_scalar.hh simd.hh 
 	$(CXX) $(VCXXFLAGS) $(VINC) -c $< -o $@
 
 # The scalar side: scalar Ninja headers, scalar flags (no SIMD)
-$(VSRC)/vninja_scalar.o: vninja_scalar.cc vninja_scalar.hh $(VSRC)/.generated
+$(VSRC)/vninja_scalar.o: vninja_scalar.cc vninja_scalar.hh vmicache.hh $(VSRC)/.generated
 	$(CXX) -std=c++17 -O2 -fcx-fortran-rules -fno-exceptions -fno-rtti -fPIC -DNINJA_NO_EXCEPTIONS \
 	  -I$(NINJA_BUILD)/install/include -c $< -o $@
 

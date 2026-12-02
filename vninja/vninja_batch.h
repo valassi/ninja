@@ -21,6 +21,8 @@ extern "C"
                                              double* const smat[], const double* const p[],
                                              const std::complex<double>* const m2[], const double mur2[],
                                              std::complex<double> tot[], std::complex<double> totr[], int status[] );
+  // Empty the cache of the master integrals (if ENV_VFOLD_VNINJA_MICACHE is exact or sym, see vmicache.hh)
+  void vninja_clear_integral_cache();
   void vninja_print_counters();
 }
 

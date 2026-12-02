@@ -335,8 +335,11 @@ extern "C"
     }
   }
 
+  void vninja_clear_integral_cache() { vninja_scalar::clearCache(); }
+
   void vninja_print_counters()
   {
+    vninja_scalar::printCache();
     std::printf( "vninja: %ld batch calls, %ld lanes (%.1f%% of %d), fallbacks to scalar: %ld (lanes diverged) + %ld (status)\n",
                  counters.ncalls, counters.nlanes, ( counters.ncalls ? 100. * counters.nlanes / counters.ncalls / W : 0. ), W,
                  counters.nfallbackDiverged, counters.nfallbackStatus );

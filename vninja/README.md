@@ -115,3 +115,55 @@ lane), 12.3 us in VS. With FMA (`VFPFLAGS=-ffp-contract=fast`, tests only),
 avx2 takes 7.2 us per call (4% faster), but 52366 of the 53352 calls are no
 longer bit-identical to scalar Ninja (relative differences of the finite parts
 mostly 1e-16 to 1e-13, up to 1e-4 for a few calls).
+
+## Step 18h: a symmetric cache of the master integrals (optional)
+
+Scalar Ninja has a cache of the OneLOop integrals, with their exact arguments
+as key, which MadLoop empties for each phase-space point. vninja uses it by
+default. `vmicache.hh` (included by `vninja_scalar.cc`) is an optional cache
+that replaces it for the calls evaluated by vninja (scalar Ninja itself does
+not change), chosen at runtime with `ENV_VFOLD_VNINJA_MICACHE`:
+
+- `scalar` (default): the cache of scalar Ninja;
+- `exact`: an own cache with the exact arguments as key. It is not faster than
+  that of scalar Ninja, and is the reference for `sym`;
+- `sym`: if the exact arguments are not found, look for an integral that is
+  the same by symmetry. A scalar integral depends only on the masses of its
+  propagators and on the invariants of each pair of them, not on their order:
+  `sym` looks for the same masses and the same invariants within 1e-12
+  (relative), for any order of the propagators (6 for triangles, 24 for
+  boxes; bubbles only in the same order, as B1 and B11 are not symmetric).
+
+Unlike that of scalar Ninja, the box key of `exact` and `sym` includes p4
+(this changes 170 of the 53352 calls of the eebbbb dump, by up to 2.3e-9).
+The cache is emptied by `vninja_clear_integral_cache()`, which MadVfold calls
+for each pass of the stability test, so that the two passes do not share
+integrals (`vninja_replay -p` empties it only for each point).
+
+Why: in the eebbbb dump the cache of scalar Ninja hits for 56% of the
+triangles, 36% of the boxes and 92% of the bubbles, and 85% of the integral
+time is in the misses, not in the lookups. About 60% of the integrals computed
+are the same as others by symmetry, up to rounding. Replay: 6.1 us per call
+with `sym`, 7.3 with `scalar` (5.6 if the two passes shared integrals).
+
+Accuracy: an exact hit gives the same bits, but a symmetric hit gives an
+integral computed from arguments that differ by rounding (and in a different
+order): `sym` is not bit-identical to `exact`, and the differences can be
+larger in calls with large cancellations. Relative differences of one call
+(finite+rational part) in the eebbbb dump:
+
+| | median | 90% | 99% | max |
+|---|---|---|---|---|
+| `sym` vs `exact` | 0 | 1.7e-14 | 5.8e-12 | 1.2e-6 |
+| pass 1 vs pass 2 of the stability test, without `sym` | 6.3e-15 | 9.6e-13 | 1.3e-9 | 0.19 |
+
+The second row is the numerical noise of Ninja itself (the same loop, with
+the propagators in a different order), it does not come from `sym`. Its
+maximum of 0.19, i.e. 19%, is also that of default scalar Ninja: it is a call
+whose value is 1e-24 (6e-20 of the largest call of its point), i.e. numerically
+zero. The largest differences of `sym` are in calls that are noisy without it:
+1.2e-6 (5.5e-4 between the two passes), in a call that is 9e-8 of the largest
+of its point, and 5.1e-7 (3.3e-5 between the two passes) in a call that is 2.5%
+of the largest of its point. `sym` changes 5.5% of the calls by more than 10
+times their own difference between the two passes (including the calls for
+which this is zero).
