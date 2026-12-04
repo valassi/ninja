@@ -51,3 +51,7 @@ s/^#include <basis.hh>$/#include <basis.hh>\n#include <vbasis.hh>/
 s/^    bool \(k1n\|k2n\|kn\) = abs(/    const MaskV \1 = abs(/
 s/^    if (k1n && k2n) {$/    if (vninja_simd::mixed(k1n) || vninja_simd::mixed(k2n)) {\n      basisLanes(k1,k2,k1q,k2q,k1k2,k1n,k2n,e1,e2,r1,r2,mpee12);\n    } else if (k1n \&\& k2n) {/
 s/^    if (kn) {$/    if (vninja_simd::mixed(kn)) {\n      basisLanes(k2,kq,k1k2,kn,e1,e2,r1,mpee12);\n    } else if (kn) {/
+
+# Step 18m: spinors.cc, the branches of Spinor(RealMomentum) on momenta along z lane by lane if the lanes disagree (vspinors.hh)
+s/^#include <vninja\/spinors.hh>$/#include <vninja\/spinors.hh>\n#include <vspinors.hh>/
+s/^    if (taxicab_norm(p\[0\] - p\[3\]) < INFRARED_EPS) {$/    const MaskV vA = taxicab_norm(p[0] - p[3]) < INFRARED_EPS;\n    const MaskV vB = taxicab_norm( p[0] + p[3]) < INFRARED_EPS;\n    if (vninja_simd::mixed(vA) || vninja_simd::mixed(!vA \&\& vB)) {\n      spinorLanes(p,vA,vB,ap,ame,bp,bme);\n    } else if (vA) {/

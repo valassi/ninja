@@ -75,7 +75,7 @@ $(VSRC)/.generated: genvsources.sed vtypes.hh vpool.hh
 	cp -f vtypes.hh $(VSRC)/vninja/types.hh
 	touch $@
 
-$(VSRC)/%.o: $(VSRC)/.generated simd.hh vpool.hh vbasis.hh
+$(VSRC)/%.o: $(VSRC)/.generated simd.hh vpool.hh vbasis.hh vspinors.hh
 	$(CXX) $(VCXXFLAGS) $(VINC) -c $(VSRC)/$*.cc -o $@
 
 $(VSRC)/vninja_batch.o: vninja_batch.cc vninja_batch.h vninja_scalar.hh simd.hh $(VSRC)/.generated

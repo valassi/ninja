@@ -59,8 +59,9 @@ pass, 95% of the lanes used with 4 lanes).
   batch is then evaluated lane by lane with scalar Ninja. The few branches
   that diverged in practice are computed lane by lane instead (sed rules:
   `sign` in basis.cc, the largest invariant in ninja_implem.cxx, the square
-  roots in spinors.cc). Compile with `-DVNINJA_DEBUG_DIVERGENCE -g` to count
-  the divergences by branch (`vninja_print_counters`).
+  roots and the momenta along z in spinors.cc). Compile with
+  `-DVNINJA_DEBUG_DIVERGENCE -g` to count the divergences by branch
+  (`vninja_print_counters`).
 - The master integrals of each lane come from the scalar Ninja integral
   library (OneLOop with its cache), see `vninja_scalar.cc`.
 - Higher-rank calls (rank = n+1) and failed evaluations go to scalar Ninja.
@@ -177,3 +178,15 @@ Ninja). If the lanes disagree, vninja now computes all branches and selects
 lane by lane (`vbasis.hh`, used by new rules in `genvsources.sed`); otherwise
 the code of Ninja is used. A random test (800000 lanes) and the process above
 give results bit-identical to the original branches, with no fallbacks.
+
+## Step 18m: lane-by-lane branches on momenta along z in Spinor
+
+The constructor `Spinor(RealMomentum)` (`spinors.cc`) branches on momenta
+along the z axis (p^0 - p^3 or p^0 + p^3 below `INFRARED_EPS`). In
+p p -> t t~ j j, channel g g -> t t~ g g (MadLoop with Ninja), these branches
+diverged in about 40% of the batches (with the branch on the bubbles skipped
+by Ninja, which MadVfold now puts in the class of a batch). If the lanes
+disagree, vninja now computes all branches and selects lane by lane
+(`vspinors.hh`, used by new rules in `genvsources.sed`); otherwise the code
+of Ninja is used. A random test (800000 lanes) and the process above give
+results bit-identical to the original branches, with no fallbacks.
