@@ -190,3 +190,41 @@ disagree, vninja now computes all branches and selects lane by lane
 (`vspinors.hh`, used by new rules in `genvsources.sed`); otherwise the code
 of Ninja is used. A random test (800000 lanes) and the process above give
 results bit-identical to the original branches, with no fallbacks.
+
+## Step 19a: batching the calls of several points (measurement)
+
+`vninja_replay` has new options to estimate what event-level batching of
+the Ninja calls would bring: `-g N` evaluates the k-th stability passes of N
+consecutive points together (grouped by class, with the integral caches
+emptied only for each group of N points), and `-f` prints the lane filling
+for several N and widths W, with no evaluation. The class of a call now also
+includes the bubbles skipped by Ninja (pairs of massless loop lines with
+|s_mat| below `INFRARED_EPS`), as in MadVfold step 18m. `-d thr` prints the
+calls that differ from the dump by more than thr, with their size relative to
+the largest call of their point.
+
+Dump of p p -> t t~ j j, g g -> t t~ g g (GF63.0, f111, 20 events: 59 points,
+326624 calls). Lane filling (N=1 is MadVfold today, 94.5% as in its runs):
+
+| points per batch N | W=4 | W=8 | W=16 |
+|---|---|---|---|
+| 1 | 94.5% | 85.9% | 68.9% |
+| 2 | 99.2% | 94.4% | 85.5% |
+| 4 | 99.9% | 99.1% | 94.2% |
+
+Replay time per call (avx2 and 512y alike; VS, scalar Ninja: 33.6 us):
+
+| integral cache | N=1 | N=2 | N=4 | N=8 |
+|---|---|---|---|---|
+| `sym` | 13.6 us | 12.6 us | 12.6 us | 12.9 us |
+| `scalar` (default) | 15.7 us | 28.5 us | 20.3 us | 20.1 us |
+
+With 4 lanes, batching several points gains about 7% (lane filling), with
+`sym`. With the cache of scalar Ninja it is slower, and more calls differ
+from the dump (3058 for N=1, 7080 for N=4, up to 1.6e-6): its box key does
+not include p4 (see step 18c), which now also matters across points.
+
+Accuracy of `sym` in this dump: 26 calls differ from the dump by more than
+1e-4 (relative), all of them at most 4e-8 of the largest call of their point
+(20 of them below 1e-36, i.e. numerically zero, some exactly zero in the
+dump). The poles differ by at most 2e-7.
