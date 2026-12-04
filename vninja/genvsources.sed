@@ -55,3 +55,10 @@ s/^    if (kn) {$/    if (vninja_simd::mixed(kn)) {\n      basisLanes(k2,kq,k1k2
 # Step 18m: spinors.cc, the branches of Spinor(RealMomentum) on momenta along z lane by lane if the lanes disagree (vspinors.hh)
 s/^#include <vninja\/spinors.hh>$/#include <vninja\/spinors.hh>\n#include <vspinors.hh>/
 s/^    if (taxicab_norm(p\[0\] - p\[3\]) < INFRARED_EPS) {$/    const MaskV vA = taxicab_norm(p[0] - p[3]) < INFRARED_EPS;\n    const MaskV vB = taxicab_norm( p[0] + p[3]) < INFRARED_EPS;\n    if (vninja_simd::mixed(vA) || vninja_simd::mixed(!vA \&\& vB)) {\n      spinorLanes(p,vA,vB,ap,ame,bp,bme);\n    } else if (vA) {/
+
+# Step 18o: tensor_ninja.cc, ten_build and ten_build_add read the components of v once (local copies), instead of
+# reloading them for each coefficient (the compiler cannot exclude that the stores to t0 modify v): same operations
+/^    inline void ten_build\(_add\)\?(unsigned rank,$/,/^    }$/{
+s/^      const unsigned r3 = ten_ncoeff_comp3(rank);$/&\n      const Complex v1 = v[1], v2 = v[2], v3 = v[3];/
+s/v\[\([123]\)\]\*t1\[i\]/v\1*t1[i]/
+}

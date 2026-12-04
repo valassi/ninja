@@ -191,6 +191,19 @@ disagree, vninja now computes all branches and selects lane by lane
 of Ninja is used. A random test (800000 lanes) and the process above give
 results bit-identical to the original branches, with no fallbacks.
 
+## Step 18o: the momentum is read once in ten_build and ten_build_add
+
+The loops of `ten_build` and `ten_build_add` (`tensor_ninja.cc`, the
+tensors of the numerator, t0[j] += v[k]*t1[i]) reloaded the components of v
+from memory for each coefficient, as the compiler cannot exclude that the
+stores to t0 modify v. A new rule in `genvsources.sed` copies v[1], v[2] and
+v[3] into local variables before the loops (the operations are the same).
+On an Intel Gold 6326, p p -> t t~ j j, g g -> t t~ g g (GF63.0, f111, 20
+events, VM with the `sym` cache, 3 runs each), the virtuals go from 6.68 s
+to 6.53 s with vninja 512z (MadLoop avx2), and from 6.81 s to 6.75 s with
+avx2; in the replay of the dump, from 7.58 to 7.13 us per call (512z) and
+from 8.16 to 7.90 us per call (avx2). The results are bit-identical.
+
 ## Step 19a: batching the calls of several points (measurement)
 
 `vninja_replay` has new options to estimate what event-level batching of
