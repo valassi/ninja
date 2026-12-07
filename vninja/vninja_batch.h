@@ -16,6 +16,8 @@
 extern "C"
 {
   int vninja_width();
+  // The version of vninja, of the Ninja it was built from, and the SIMD backend (e.g. for the logs)
+  const char* vninja_version();
   void vninja_tensor_evaluate_batch_smat_cm( int nb, int n, int rank, int ncoef,
                                              const std::complex<double>* const tensor[],
                                              double* const smat[], const double* const p[],

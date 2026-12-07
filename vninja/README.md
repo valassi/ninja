@@ -3,6 +3,46 @@
 Tools for the vectorized Ninja project (SIMD, and later GPU, one-loop
 integrand reduction for MadLoop/MadVfold virtuals, arXiv:2609.23500).
 
+**Status: preliminary.** vninja is a first prototype, developed and tested
+for a few processes only (e+e- -> b b~ b b~, e+e- -> mu+ mu- b b~ g,
+p p -> t t~ j j). It is bit-identical to scalar Ninja in all tests made so
+far (except with the optional `sym` cache of the master integrals, see step
+18h), but it has not been validated beyond them: users must check their own
+results against scalar Ninja (MadVfold mode VS).
+
+Licence: vninja is part of this fork of Ninja and, as Ninja, is distributed
+under the GNU General Public License (version 3 or later). MadVfold (LGPL)
+does not link to it: it loads `libvninja_<backend>.so` at runtime with
+dlopen, only if mode VN or VM is requested.
+
+## Quick start: the vninja libraries for MadVfold
+
+vninja must be built against the same version and configuration of Ninja
+as the one in the `HEPTools` of the MadGraph installation that runs the
+process (Ninja 1.2.1 with OneLOop, higher rank and quadninja, installed by
+MadGraph the first time that an NLO process is generated): at runtime, its
+references to scalar Ninja are resolved by the libninja that madevent is
+linked to. `buildNinja.sh` checks this.
+```
+git clone -b <tag> <this repository> ninja-vninja
+cd ninja-vninja/vninja
+./buildNinja.sh <MadGraph dir>      # scalar Ninja, as in HEPTools, in ../build
+make vninja-all                     # libvninja_{avx2,512y,512z}.so (serial)
+make install PREFIX=/path/to/vninja # copy the three libraries
+```
+Then, to run a MadVfold process directory (or gridpack) in mode VN or VM:
+```
+export ENV_VFOLD_VNINJA_BASE=/path/to/vninja
+export ENV_VFOLD_VIRT_MODE=VM       # or VN (vninja only)
+```
+The backend is `ENV_VFOLD_VNINJA_BACKEND` (`avx2`, `512y` or `512z`), or
+else that of cudacpp (`ENV_VFOLD_CUDACPP_BACKEND`); a CPU with AVX2 (and
+AVX512 for 512y and 512z) is needed. `vninja_version()` returns the version
+of the library, e.g. `vninja 0.0.1 (Ninja 1.2.1, backend avx2)`.
+
+The rest of this file describes the development steps (18a to 19a, as in
+MadVfold), including the replay harness used to validate vninja.
+
 ## Step 18a: replay harness
 
 To develop and test Ninja outside MadGraph, the real calls made by MadLoop
@@ -36,7 +76,7 @@ are dumped from a MadGraph NLO process and replayed here.
 with the configuration of MadGraph's HEPTools installer (OneLOop from
 `<MadGraph dir>/HEPTools/oneloop`, higher rank, quadninja,
 `-O2 -fcx-fortran-rules -fno-exceptions -fno-rtti`), always from scratch,
-out of the git tree (default builddir: `build_LOCALCLAUDE`, gitignored).
+out of the git tree (default builddir: `build`, gitignored).
 A replay of an eebbbb dump against this build is bit-identical to the dump.
 
 ## Step 18c: vninja, a SIMD Ninja over the loop groups of one point

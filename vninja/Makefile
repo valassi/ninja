@@ -15,6 +15,7 @@
 #      make vninja NINJA_BUILD=<builddir of buildNinja.sh> [VNINJA_BACKEND=avx2|512y|512z]
 #      make vninja-all NINJA_BUILD=<builddir of buildNinja.sh>   # the three backends
 #    (libvninja_<backend>.so are the libraries for MadVfold's mode VN, see ENV_VFOLD_VNINJA_BASE)
+#      make install PREFIX=<dir>   # copy the libvninja_<backend>.so built here to <dir>
 
 CXX ?= g++
 CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra
@@ -27,7 +28,10 @@ ninja_replay: ninja_replay.cc dump_reader.h
 
 #--- vninja ------------------------------------------------------------------
 
-NINJA_BUILD ?= ../build_LOCALCLAUDE
+NINJA_BUILD ?= ../build
+# The version of vninja, and that of the Ninja it is built from (and must be used with)
+VNINJA_VERSION = 0.0.1
+NINJA_VERSION := $(shell sed -n 's/^AC_INIT(\[Ninja\], *\[\([^]]*\)\]).*/\1/p' ../configure.ac)
 # The SIMD backend, with the flags of cudacpp (one library per backend, chosen at runtime
 # by MadVfold): avx2 (4 lanes, AVX2), 512y (4 lanes, AVX512VL), 512z (8 lanes, AVX512F)
 VNINJA_BACKEND ?= avx2
@@ -50,7 +54,8 @@ VNINJA_TAG ?= $(VNINJA_BACKEND)
 VSRC = $(NINJA_BUILD)/vsrc_$(VNINJA_TAG)
 # The flags of the scalar Ninja build (HEPTools), plus SIMD
 VCXXFLAGS = -std=c++17 -O2 -fcx-fortran-rules -fno-exceptions -fno-rtti -fPIC -DHAVE_CONFIG_H -DNINJA_NO_EXCEPTIONS \
-  $(VSIMDFLAGS) $(VFPFLAGS) -DVNINJA_W=$(VNINJA_W)
+  $(VSIMDFLAGS) $(VFPFLAGS) -DVNINJA_W=$(VNINJA_W) \
+  -DVNINJA_VERSION_STRING='"vninja $(VNINJA_VERSION) (Ninja $(NINJA_VERSION), backend $(VNINJA_TAG))"'
 VINC = -I$(VSRC) -I. -I$(NINJA_BUILD)/Ninja
 VCORE = ninja cuts cuts_utils basis spinors tensor_ninja coefficient_level_subs integral_library
 VOBJ = $(addprefix $(VSRC)/,$(addsuffix .o,$(VCORE))) $(VSRC)/vninja_batch.o $(VSRC)/vninja_scalar.o
@@ -78,7 +83,7 @@ $(VSRC)/.generated: genvsources.sed vtypes.hh vpool.hh
 $(VSRC)/%.o: $(VSRC)/.generated simd.hh vpool.hh vbasis.hh vspinors.hh
 	$(CXX) $(VCXXFLAGS) $(VINC) -c $(VSRC)/$*.cc -o $@
 
-$(VSRC)/vninja_batch.o: vninja_batch.cc vninja_batch.h vninja_scalar.hh simd.hh $(VSRC)/.generated
+$(VSRC)/vninja_batch.o: vninja_batch.cc vninja_batch.h vninja_scalar.hh simd.hh $(VSRC)/.generated Makefile
 	$(CXX) $(VCXXFLAGS) $(VINC) -c $< -o $@
 
 # The scalar side: scalar Ninja headers, scalar flags (no SIMD)
@@ -99,7 +104,14 @@ vninja_replay_$(VNINJA_TAG): vninja_replay.cc dump_reader.h vninja_batch.h $(VLI
 	$(CXX) $(CXXFLAGS) -o $@ $< $(VLIB).a -L$(NINJA_BUILD)/install/lib \
 	  -Wl,-rpath,$(abspath $(NINJA_BUILD)/install/lib) -lninja -lgfortran -lquadmath
 
+# The libraries for MadVfold (ENV_VFOLD_VNINJA_BASE=<dir>): the other files are not needed at runtime
+install:
+	@if [ "$(PREFIX)" == "" ]; then echo "ERROR! Set PREFIX"; exit 1; fi
+	@if ! ls libvninja_*.so > /dev/null 2>&1; then echo "ERROR! No libvninja_*.so (make vninja-all first)"; exit 1; fi
+	mkdir -p $(PREFIX)
+	cp -f $(filter-out %_fma.so,$(wildcard libvninja_*.so)) $(PREFIX)/
+
 clean:
 	rm -f ninja_replay ninja_replay_local libvninja_*.a libvninja_*.so vninja_replay_*
 
-.PHONY: all vninja vninja-all clean
+.PHONY: all vninja vninja-all install clean

@@ -274,6 +274,11 @@ extern "C"
 {
   int vninja_width() { return W; }
 
+#ifndef VNINJA_VERSION_STRING
+#define VNINJA_VERSION_STRING "vninja (unknown version)"
+#endif
+  const char* vninja_version() { return VNINJA_VERSION_STRING; }
+
   void vninja_tensor_evaluate_batch_smat_cm( int nb, int n, int rank, int ncoef, const cplx* const tensor[],
                                              double* const smat[], const double* const p[], const cplx* const m2[],
                                              const double mur2[], cplx tot[], cplx totr[], int status[] )
