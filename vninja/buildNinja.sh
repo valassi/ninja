@@ -10,10 +10,14 @@
 # git tree: the sources are copied to <builddir>/Ninja (autotools files are
 # generated there) and installed in <builddir>/install (always from scratch).
 #
-# Usage: buildNinja.sh <MadGraph dir> [<builddir>]
+# Usage: buildNinja.sh [-v] <MadGraph dir> [<builddir>]
 #   (default builddir: build in the top directory of this repo)
+# The output of each step is kept in <builddir>/<step>.log (with -v, it is
+# also shown on screen).
 set -e
-if [ "$1" == "" ] || [ "$3" != "" ]; then echo "Usage: $0 <MadGraph dir> [<builddir>]"; exit 1; fi
+verbose=0
+if [ "$1" == "-v" ]; then verbose=1; shift; fi
+if [ "$1" == "" ] || [ "$3" != "" ]; then echo "Usage: $0 [-v] <MadGraph dir> [<builddir>]"; exit 1; fi
 topdir=$(cd $(dirname $0)/..; pwd -P)
 mgdir=$(cd $1; pwd -P)
 olo=${mgdir}/HEPTools/oneloop
@@ -40,12 +44,19 @@ rm -rf ${bld}/Ninja ${bld}/install
 mkdir -p ${bld}/Ninja
 rsync -a --exclude=.git --exclude='/build*' --exclude=vninja ${topdir}/ ${bld}/Ninja/
 cd ${bld}/Ninja
-autoreconf -fi > ${bld}/autoreconf.log 2>&1
-./configure --prefix=${bld}/install --enable-higher_rank --with-avholo="-L${olo} -lavh_olo" \
+# Each step is announced, and its output kept in <builddir>/<step>.log (with -v, also shown)
+set -o pipefail
+step() {
+  local log=${bld}/$1.log
+  echo "buildNinja.sh: $1 (log: ${log})"; shift
+  if [ ${verbose} == 1 ]; then "$@" 2>&1 | tee ${log}; else "$@" > ${log} 2>&1; fi
+}
+step autoreconf autoreconf -fi
+step configure ./configure --prefix=${bld}/install --enable-higher_rank --with-avholo="-L${olo} -lavh_olo" \
   FCINCLUDE=-I${olo} CXX=g++ CXXFLAGS="-O2 -fcx-fortran-rules -fno-exceptions -fno-rtti" \
-  CPPFLAGS="-DNINJA_NO_EXCEPTIONS -fPIC" --enable-quadninja LIBS=-lstdc++ > ${bld}/configure.log 2>&1
-make > ${bld}/make.log 2>&1
-make install > ${bld}/install.log 2>&1
+  CPPFLAGS="-DNINJA_NO_EXCEPTIONS -fPIC" --enable-quadninja LIBS=-lstdc++
+step make make
+step install make install
 # The same configuration as in HEPTools (the generated ninja_config.h)
 cfg=include/ninja/ninja_config.h
 if ! cmp -s ${hnj}/${cfg} ${bld}/install/${cfg}; then
